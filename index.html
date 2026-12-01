@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Print Price Calculator</title>
+<style>
+  :root{
+    --bg: #14181a;
+    --panel: #1c2226;
+    --panel-2: #232a2e;
+    --line: #333d42;
+    --text: #e8e4dc;
+    --muted: #8b969b;
+    --filament: #e8823c;
+    --filament-dim: #7a4a28;
+    --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    padding:32px 16px;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+    background-color: var(--bg);
+  }
+  .wrap{max-width:480px;margin:0 auto;}
+  .spool-mark{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+  .spool{
+    width:22px;height:22px;border-radius:50%;
+    border:4px solid var(--filament);
+    position:relative;flex-shrink:0;
+  }
+  .spool::after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--bg);}
+  h1{
+    font-size:1.05rem;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--muted);margin:0;font-weight:600;
+  }
+  .headline{font-size:1.7rem;font-weight:700;margin:6px 0 28px;color:var(--text);}
+  .headline span{color:var(--filament);}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px;
+    margin-bottom:18px;
+  }
+  .panel-title{
+    font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;
+    color:var(--muted);margin:0 0 16px;display:flex;align-items:center;gap:8px;
+  }
+  .panel-title::before{content:'';width:14px;height:2px;background:var(--filament);display:inline-block;}
+
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  label{display:block;font-size:0.78rem;color:var(--muted);margin-bottom:6px;}
+  input{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:11px 12px;
+    border-radius:6px;
+    font-family:var(--mono);
+    font-size:1rem;
+    outline:none;
+  }
+  input:focus{border-color:var(--filament);}
+
+  .breakdown-line{
+    display:flex;justify-content:space-between;
+    padding:10px 0;border-top:1px solid var(--line);
+    font-size:0.9rem;
+  }
+  .breakdown-line:first-child{border-top:none;}
+  .breakdown-line .label{color:var(--muted);}
+  .breakdown-line .val{font-family:var(--mono);color:var(--text);}
+
+  .total-panel{
+    background:linear-gradient(135deg, var(--panel-2), var(--panel));
+    border:1px solid var(--filament-dim);
+    position:relative;overflow:hidden;
+  }
+  .total-panel::before{
+    content:'';position:absolute;top:-40%;right:-10%;width:200px;height:200px;
+    background:radial-gradient(circle, rgba(232,130,60,0.12), transparent 70%);
+  }
+  .total-row{display:flex;justify-content:space-between;align-items:baseline;position:relative;z-index:1;}
+  .total-label{font-size:0.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;}
+  .total-value{font-size:2.4rem;font-weight:700;font-family:var(--mono);color:var(--filament);}
+
+  .footnote{font-size:0.72rem;color:var(--muted);text-align:center;margin-top:20px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="spool-mark"><div class="spool"></div><h1>3D Printing</h1></div>
+  <div class="headline">Print Price <span>Calculator</span></div>
+
+  <div class="panel">
+    <div class="panel-title">Inputs</div>
+    <div class="field">
+      <label>Print time (hours)</label>
+      <input type="number" id="printHours" value="24" step="0.5">
+    </div>
+    <div class="field">
+      <label>Filament used per hour (g/hr)</label>
+      <input type="number" id="gramsPerHour" value="5" step="0.5">
+    </div>
+    <div class="field">
+      <label>Filament cost ($/kg)</label>
+      <input type="number" id="filamentCost" value="25" step="0.5">
+    </div>
+    <div class="field">
+      <label>Charge per hour of print time ($/hr)</label>
+      <input type="number" id="hourlyRate" value="3" step="0.5">
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Breakdown</div>
+    <div class="breakdown-line"><span class="label">Total filament used</span><span class="val" id="bGrams">0 g</span></div>
+    <div class="breakdown-line"><span class="label">Material cost</span><span class="val" id="bMaterial">$0.00</span></div>
+    <div class="breakdown-line"><span class="label">Time cost</span><span class="val" id="bTime">$0.00</span></div>
+  </div>
+
+  <div class="panel total-panel">
+    <div class="total-row">
+      <div class="total-label">Price</div>
+      <div class="total-value" id="total">$0.00</div>
+    </div>
+  </div>
+
+  <div class="footnote">Price = (hours × g/hr ÷ 1000 × $/kg) + (hours × $/hr charge)</div>
+
+</div>
+
+<script>
+  const el = id => document.getElementById(id);
+
+  function calc(){
+    const hours = parseFloat(el('printHours').value) || 0;
+    const gph = parseFloat(el('gramsPerHour').value) || 0;
+    const filamentCost = parseFloat(el('filamentCost').value) || 0;
+    const hourlyRate = parseFloat(el('hourlyRate').value) || 0;
+
+    const totalGrams = hours * gph;
+    const materialCost = (totalGrams / 1000) * filamentCost;
+    const timeCost = hours * hourlyRate;
+    const total = materialCost + timeCost;
+
+    el('bGrams').textContent = totalGrams.toFixed(1) + ' g';
+    el('bMaterial').textContent = '$' + materialCost.toFixed(2);
+    el('bTime').textContent = '$' + timeCost.toFixed(2);
+    el('total').textContent = '$' + total.toFixed(2);
+  }
+
+  document.querySelectorAll('input').forEach(i => i.addEventListener('input', calc));
+  calc();
+</script>
+</body>
+</html>
